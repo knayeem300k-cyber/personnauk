@@ -97,7 +97,7 @@ const Exporter = {
       td{padding:4px 6px;border-bottom:1px solid #e9e4f5;vertical-align:top}td.n{text-align:right;white-space:nowrap}
       tbody tr:nth-child(even) td{background:#faf8ff}
       *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
-    </style></head><body><div class="top"><div><h1>${esc(spec.title)}</h1><p class="m">Exported ${esc(fmtL(iso(TODAY)))} · ${total} records${spec.note ? " · " + esc(spec.note) : ""}</p></div><div class="brand">Merchandiser</div></div>${spec.sheets.map(sec).join("")}</body></html>`;
+    </style></head><body><div class="top"><div><h1>${esc(spec.title)}</h1><p class="m">Exported ${esc(fmtL(iso(TODAY)))} · ${total} records${spec.note ? " · " + esc(spec.note) : ""}</p></div><div class="brand">${esc((Settings.get().company || {}).name || "Merchandiser")}</div></div>${spec.sheets.map(sec).join("")}</body></html>`;
     const old = document.getElementById("printFrame"); if (old) old.remove();
     const f = document.createElement("iframe");
     f.id = "printFrame"; f.title = "Print preview";

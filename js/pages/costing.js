@@ -88,8 +88,8 @@ Pages.add({
 
     return KP([
       ["Costing sheets", all.length, `${waiting} awaiting approval`, waiting ? "wn" : "ok"],
-      ["Average FOB", price(avgFob), "Per piece"],
-      ["Average margin", avgM.toFixed(1) + "%", "Target 8%", avgM >= 8 ? "ok" : "wn"],
+      ["Average FOB", price(avgFob), `≈ ${bdt(avgFob)} per piece`],
+      ["Average margin", avgM.toFixed(1) + "%", `Target ${Settings.margin()}%`, avgM >= Settings.margin() ? "ok" : "wn"],
       ["BOM ready", `${all.length - noBom} of ${all.length}`, noBom ? `${noBom} costing sheets without BOM` : "All sheets have a BOM", noBom ? "wn" : "ok"]
     ]) + `${
       TB("Costing sheets", ["Style", "Fabric", "Trims", "CM", "Wastage", "Comm.", "Profit", "FOB", "Margin", "BOM", "Status"],

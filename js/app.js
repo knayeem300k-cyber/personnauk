@@ -4,6 +4,7 @@ const App = {
   cur: null,
   init() {
     Store.load();
+    Settings.get();
     Logic.sync();
     const nav = document.getElementById("nav");
     /* Sidebar sections, in the order the work happens. Pages not listed here go under "More". */
@@ -12,7 +13,7 @@ const App = {
       ["Buyer and development", ["buyers", "inquiry", "pd", "costing", "sampling"]],
       ["Order execution", ["orders", "preprod", "production", "quality"]],
       ["Commercial and shipping", ["shipping", "payments"]],
-      ["Tools", ["ai"]]
+      ["Tools", ["ai", "settings"]]
     ];
     const shown = Pages.list.filter(p => p.nav !== false), used = new Set(GROUPS.flatMap(g => g[1]));
     const rest = shown.filter(p => !used.has(p.id)).map(p => p.id);
@@ -49,6 +50,8 @@ const App = {
     document.getElementById("view").innerHTML = `<header class="top"><div><h1>${esc(val(p.title))}</h1><p>${esc(val(p.sub))}</p></div>${btns}</header>`
       + (UI.filter ? `<div class="card sb"><input type="search" id="q" data-act="search" placeholder="Search rows on this page…" value="${esc(UI.q)}" aria-label="Search"></div>` : "")
       + body;
+    const brand = document.querySelector("#nav .brand"), cname = (Settings.get().company || {}).name || "Merchandiser";
+    if (brand) brand.innerHTML = `<span class="logo">${esc(cname.trim().charAt(0).toUpperCase() || "M")}</span>${esc(cname)}`;
     const navId = p.navId || p.id;
     document.querySelectorAll("#nav a").forEach(a => a.classList.toggle("on", a.dataset.id === navId));
     this.filter();

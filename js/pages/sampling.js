@@ -25,7 +25,7 @@ Schemas.samples = {
   validate: v => v.status === "Waiting" && !v.sent ? "Add the date the sample was sent." : "",
   after: r => {
     if (!r.style) { const o = Store.get("orders", r.order); if (o) r.style = o.style; }
-    if (r.sent && !r.due) r.due = addDays(r.sent, 10);
+    if (r.sent && !r.due) r.due = addDays(r.sent, +Settings.get().sampleReplyDays || 10);
     if (r.status === "Approved") { if (!r.approvedAt) r.approvedAt = iso(TODAY); } else delete r.approvedAt;
   }
 };

@@ -31,7 +31,7 @@ Pages.add({
     }));
 
     return KP([
-      ["Outstanding", money(sum(open, x => x.bal)), `${open.length} invoices`, open.length ? "wn" : "ok"],
+      ["Outstanding", money(sum(open, x => x.bal)), `${open.length} invoices · ≈ ${bdtShort(sum(open, x => x.bal))}`, open.length ? "wn" : "ok"],
       ["Overdue payments", money(sum(over, x => x.bal)), `${over.length} invoices`, over.length ? "bd" : "ok"],
       ["Orders closed this month", closed.length, "All files complete"]
     ]) + `<div class="g2">${TB("Payment tracking", ["Order", "Buyer", "Invoice", "Amount", "Due date", "Paid", "Status"], rows)}${
