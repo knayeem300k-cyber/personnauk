@@ -12,10 +12,11 @@ const SETTING_FORMS = {
     { k: "targetMargin", l: "Target profit margin (%)", t: "number", req: 1 }, { k: "sampleReplyDays", l: "Days the buyer has to reply on a sample", t: "number", req: 1 }
   ], read: s => ({ targetMargin: s.targetMargin, sampleReplyDays: s.sampleReplyDays }), write: (s, v) => { s.targetMargin = v.targetMargin; s.sampleReplyDays = v.sampleReplyDays; } },
   calendar: { title: "Working calendar", fields: [
-    { k: "weeklyOff", l: "Weekly holiday", t: "select", o: [["5", "Friday"], ["5,6", "Friday and Saturday"], ["6", "Saturday"], ["0", "Sunday"], ["", "No weekly holiday"]], full: 1 },
+    { k: "weeklyOff", l: "Weekly holiday", t: "select", o: [["5", "Friday"], ["5,6", "Friday and Saturday"], ["6", "Saturday"], ["0", "Sunday"], ["", "No weekly holiday"]] },
+    { k: "tnaWorkdays", l: "T&A counts", t: "select", o: [["yes", "Working days (skip weekly holiday and holidays)"], ["no", "Calendar days"]] },
     { k: "holidays", l: "Holidays (one row per holiday; give an end date for leave of several days)", t: "list", item: "Holiday", add: "Add holiday",
       cols: [["from", "Date", "date"], ["to", "End date (several days)", "date"], ["name", "Holiday name"]] }
-  ], read: s => ({ weeklyOff: s.weeklyOff, holidays: s.holidays }), write: (s, v) => { s.weeklyOff = v.weeklyOff; s.holidays = v.holidays.filter(h => h.from).sort((a, b) => a.from.localeCompare(b.from)); } }
+  ], read: s => ({ weeklyOff: s.weeklyOff, tnaWorkdays: s.tnaWorkdays === false ? "no" : "yes", holidays: s.holidays }), write: (s, v) => { s.weeklyOff = v.weeklyOff; s.tnaWorkdays = v.tnaWorkdays !== "no"; s.holidays = v.holidays.filter(h => h.from).sort((a, b) => a.from.localeCompare(b.from)); } }
 };
 
 Actions.settingsEdit = el => {
@@ -53,8 +54,8 @@ Pages.add({
       Card("Targets", kv([["Target profit margin", s.targetMargin + "%"], ["Buyer reply on samples", s.sampleReplyDays + " days"]])
         + `<p class="note mute">The margin target colours the margins in Costing. New samples get a reply due date this many days after they are sent.</p>` + edit("targets"))
     }${
-      Card("Working days", kv([["Weekly holiday", off.length ? off.map(d => WEEKDAYS[d]).join(" and ") : "None"], ["Holidays in the list", String((s.holidays || []).length)], ["Working days in the next 30 days", String(next30)], ["Today", Cal.isWorkday(iso(TODAY)) ? "Working day" : "Holiday"]])
-        + `<p class="note mute">The T&A calendar will use these working days in the next step.</p>` + edit("calendar", "Edit calendar"))
+      Card("Working days", kv([["Weekly holiday", off.length ? off.map(d => WEEKDAYS[d]).join(" and ") : "None"], ["Holidays in the list", String((s.holidays || []).length)], ["Working days in the next 30 days", String(next30)], ["Today", Cal.isWorkday(iso(TODAY)) ? "Working day" : "Holiday"], ["T&A counts", s.tnaWorkdays === false ? "Calendar days" : "Working days"]])
+        + `<p class="note mute">Every order's T&A calendar counts back from the delivery date using these working days.</p>` + edit("calendar", "Edit calendar"))
     }</div>` + TB("Upcoming holidays", ["Date", "Holiday", "Days", "When"], up.map(h => ({
         cells: [h.to && h.to > h.from ? `${fmtD(h.from)} – ${fmtD(h.to)}` : fmtD(h.from), { html: `${esc(h.name)}${/approx/i.test(h.name) ? ' <span class="chip c-w">check date</span>' : ""}` }, Cal.daysOf(h), relDays(daysFrom(h.from)) || "today"],
         act: { act: "settingsEdit", s: "calendar" }

@@ -20,6 +20,7 @@ const defaultSettings = () => ({
   company: { name: "Merchandiser", address: "", phone: "", email: "" },
   rate: 122, rateDate: iso(TODAY),
   targetMargin: 8, sampleReplyDays: 10,
+  tnaWorkdays: true,                    // T&A counts working days (skips weekly holiday and holidays)
   weeklyOff: "5",                       // JavaScript day numbers: 5 = Friday, 6 = Saturday
   holidays: DEFAULT_HOLIDAYS.map(h => ({ ...h }))
 });
@@ -49,6 +50,24 @@ const Cal = {
   offDays() { return String(Settings.get().weeklyOff || "").split(",").filter(Boolean).map(Number); },
   holidayOn(s) { return (Settings.get().holidays || []).find(h => h.from && s >= h.from && s <= (h.to || h.from)); },
   isWorkday(s) { const d = parseD(s); return !!d && !this.offDays().includes(d.getDay()) && !this.holidayOn(s); },
+  /* Move n working days from a date (n < 0 goes back). With n = 0 a holiday moves back to the last working day. */
+  addWorkdays(s, n) {
+    if (!s) return "";
+    let d = s, left = Math.abs(n), step = n < 0 ? -1 : 1;
+    if (n === 0) { for (let i = 0; i < 60 && !this.isWorkday(d); i++) d = addDays(d, -1); return d; }
+    for (let i = 0; i < 2000 && left > 0; i++) { d = addDays(d, step); if (this.isWorkday(d)) left--; }
+    return d;
+  },
+  /* Working days from a to b: positive when b is later, negative when b is earlier */
+  workdaysBetween(a, b) {
+    if (!a || !b || a === b) return 0;
+    const step = b > a ? 1 : -1;
+    let n = 0, d = a;
+    for (let i = 0; i < 2000 && d !== b; i++) { d = addDays(d, step); if (step > 0 ? this.isWorkday(d) : this.isWorkday(addDays(d, 1))) n++; }
+    return step * n;
+  },
+  /* Why a date is not a working day: holiday name or weekday */
+  offReason(s) { const h = this.holidayOn(s), d = parseD(s); return h ? h.name : d ? WEEKDAYS[d.getDay()] : ""; },
   /* working days from today up to a date (not counting today) */
   workdaysUntil(s) {
     let n = 0, d = iso(TODAY);

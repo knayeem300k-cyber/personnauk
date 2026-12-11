@@ -55,7 +55,8 @@ const Logic = {
       { label: "Price matches costing", note: fob === null ? `No costing sheet for ${o.style}` : priceLow ? `PO ${price(o.price)}, costing ${price(fob)}` : `${price(o.price)} per piece`, s: fob === null ? "no" : priceLow ? "wt" : "ok" },
       { label: "Price matches sales contract", note: cp ? `Contract says ${price(o.contractPrice)}` : "Same price", s: cp ? "wt" : "ok" },
       { label: "Delivery date matches contract", note: date ? `PO ${fmtD(o.delivery)}, contract ${fmtD(o.contractDelivery)}` : fmtD(o.delivery), s: date ? "wt" : "ok" },
-      { label: "Payment term and L/C", note: (o.payment || "–") + (o.payment === "L/C" ? `, L/C ${String(o.lc || "pending").toLowerCase()}` : ""), s: lc ? "wt" : "ok" }
+      { label: "Payment term and L/C", note: (o.payment || "–") + (o.payment === "L/C" ? `, L/C ${String(o.lc || "pending").toLowerCase()}` : ""), s: lc ? "wt" : "ok" },
+      ...(o.delivery && typeof Cal !== "undefined" ? [{ label: "Delivery on a working day", note: Cal.isWorkday(o.delivery) ? fmtD(o.delivery) : `${fmtD(o.delivery)} is ${Cal.offReason(o.delivery)}`, s: Cal.isWorkday(o.delivery) ? "ok" : "wt" }] : [])
     ];
     const ok = !priceLow && !cp && !date && !lc;
     const chip = date ? "Date conflict" : priceLow || cp ? "Check price" : lc ? "L/C pending" : "Clear";
@@ -63,11 +64,13 @@ const Logic = {
   },
 
   /* T&A calendar worked out backwards from the delivery date */
+  /* T&A plan: in working days (Friday and holidays skipped) unless Settings says calendar days */
   tna(o) {
     if (!o.delivery) return [];
+    const wd = typeof Settings === "undefined" || Settings.get().tnaWorkdays !== false, today = iso(TODAY);
     return TNA_PLAN.map(([name, off, s, j]) => {
-      const date = addDays(o.delivery, off), done = isDone(o.docs[s][j]), days = daysFrom(date);
-      return { name, date, days, done, late: !done && days < 0, s, j };
+      const date = wd ? Cal.addWorkdays(o.delivery, off) : addDays(o.delivery, off), done = isDone(o.docs[s][j]), days = daysFrom(date);
+      return { name, date, days, wdays: wd ? Cal.workdaysBetween(today, date) : days, done, late: !done && days < 0, s, j };
     });
   },
 
