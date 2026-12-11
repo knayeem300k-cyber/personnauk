@@ -61,7 +61,9 @@ You cannot change data in the app. When something needs editing, tell the user w
           contractDelivery: o.contractDelivery, contractPrice: n(o.contractPrice), payment: o.payment, lc: o.lc,
           stage: i.closed ? "Closed" : STAGES[s].name, filesDone: i.pct + "%", poReview: r.chip,
           openFilesThisStage: s === null ? [] : STAGES[s].docs.filter((_, j) => !isDone(o.docs[s][j])),
-          overdueTasks: Logic.tna(o).filter(t => t.late).map(t => `${t.name} (planned ${t.date})`) };
+          overdueTasks: Logic.tna(o).filter(t => t.late).map(t => `${t.name} (planned ${t.date})`),
+          breakdown: o.breakdown && bdTotal(o.breakdown) ? o.breakdown.rows.map(r => `${r.color}: ${o.breakdown.sizes.map(s => `${s} ${r.qty[s] || 0}`).join(", ")}`) : undefined,
+          packing: (pl => pl ? `${pl.t.ctns} cartons, ${pl.t.pcs} pcs, ${pl.t.cbm.toFixed(2)} CBM, ${Math.round(pl.t.gw)} kg gross` : undefined)(packPlan(o)) };
       }),
       buyers: D.buyers.map(b => ({ name: b.name, country: b.country, currency: b.currency, status: b.status || "Active", payment: b.payment, incoterm: b.incoterm,
         portal: b.portal, departments: typeof bDepts === "function" ? bDepts(b) : undefined,

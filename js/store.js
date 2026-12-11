@@ -32,6 +32,18 @@ const TNA_PLAN = [
 const SECTIONS = [["sketch", "Design sketch"], ["measure", "Measurement chart"], ["fabric", "Fabric details"], ["stitch", "Stitch details"], ["trims", "Trims and labels"], ["label", "Label placement"], ["packing", "Packing instruction"]];
 const INQ_CK = ["Tech pack received", "Design sketch / reference sample", "Target price and quantity", "Factory capability sheet sent"];
 
+/* Demo colour/size breakdown and packing for two orders */
+function demoPacking(id) {
+  if (id === "88217") return {
+    breakdown: { sizes: ["S", "M", "L", "XL", "XXL"], rows: ["Navy", "White", "Red"].map(color => ({ color, qty: { S: 1200, M: 2400, L: 2400, XL: 1200, XXL: 800 } })) },
+    packing: { method: "solid", pcs: 12, ratio: "", l: 60, w: 40, h: 30, pcWeight: 0.25, ctnWeight: 0.9, startNo: 1 }
+  };
+  if (id === "88104") return {
+    breakdown: { sizes: ["S", "M", "L", "XL"], rows: [{ color: "White", qty: { S: 3000, M: 7000, L: 7000, XL: 3000 } }, { color: "Grey melange", qty: { S: 3000, M: 7000, L: 7000, XL: 3000 } }] },
+    packing: { method: "ratio", pcs: 24, ratio: "S:1, M:2, L:2, XL:1", l: 58, w: 38, h: 28, pcWeight: 0.16, ctnWeight: 0.8, startNo: 1 }
+  };
+  return {};
+}
 const newDocs = () => STAGES.map(s => s.docs.map(() => "no"));
 
 /* Demo data. Dates are relative to today so the demo always looks current. */
@@ -64,6 +76,8 @@ function seedData() {
     O("87911", "Alder Co.", "AL-0850", "Basic tee", 27000, 2.70, -60, -60, 2.70, "TT 30 days", "Not needed", 10, "", [], -190)
   ];
   orders[10].closedAt = d(-6);
+  Object.assign(orders[0], demoPacking("88217"));
+  Object.assign(orders[4], demoPacking("88104"));
   const B = (id, name, country, currency, contact, role, email, phone, department, payment, incoterm, portal, calendar, status, manual, procedures, documents, tech) =>
     ({ id, name, country, currency, contact, role, email, phone, department, payment, incoterm, portal, calendar, status, manual, procedures, documents, tech: tech.split(" "), created: d(-200) });
   const buyers = [
@@ -225,6 +239,10 @@ const Store = {
   fix() {
     if (!Array.isArray(this.d.buyers)) this.d.buyers = seedData().buyers;
     if (!Array.isArray(this.d.devs)) this.d.devs = seedData().devs;
+    if (!this.d.packSeeded) {
+      ["88217", "88104"].forEach(id => { const o = (this.d.orders || []).find(x => x.id === id); if (o && !o.breakdown) Object.assign(o, demoPacking(id)); });
+      this.d.packSeeded = true;
+    }
     if (!Array.isArray(this.d.team)) {
       const seed = seedData(), ids = new Set(seed.team.map(m => m.id));
       this.d.team = seed.team;

@@ -34,7 +34,7 @@ Pages.add({
         return { cells: [s.order, s.mode, s.forwarder, fmtD(s.shipDate), fmtD(s.eta), chip(`${c.done} of ${c.total}`, c.done === c.total ? "ok" : n >= 0 && n <= 7 ? "b" : n < 0 ? "w" : "p")], act: { act: "edit", col: "shipments", id: s.id } };
       }))
     }${
-      o ? CK(`Documents for ${o.id}`, docItems(o, 8), { tools, foot: `<div class="card-foot"><button class="btn sm g" data-act="open" data-href="#order/${esc(o.id)}">Open order file</button></div>` })
+      o ? CK(`Documents for ${o.id}`, docItems(o, 8), { tools, foot: `${(pl => pl ? `<p class="note mute">Packing list: ${num(pl.t.ctns)} cartons · ${num(pl.t.pcs)} pcs · ${pl.t.cbm.toFixed(2)} CBM · ${num(Math.round(pl.t.gw))} kg gross · ${esc(containerFor(pl.t.cbm))}</p>` : `<p class="note mute">No packing list yet. Add the breakdown and packing in the order file.</p>`)(packPlan(o))}<div class="card-foot"><button class="btn sm g" data-act="open" data-href="#order/${esc(o.id)}">Open order file</button></div>` })
         : CK("Documents", [], { tools, empty: "No shipments yet." })
     }</div>`;
   }

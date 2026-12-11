@@ -32,6 +32,6 @@ Pages.add({
       TB("T&A calendar", ["Task", "Planned", Settings.get().tnaWorkdays !== false ? "Working days" : "When", "Status"], tna.map(t => [t.name, fmtD(t.date), t.done ? "–" : t.wdays < 0 ? `${-t.wdays} late` : t.wdays === 0 ? "today" : `${t.wdays} left`, t.done ? chip("Done", "ok") : t.late ? chip("Late", "b") : t.days <= 7 ? chip("Due soon", "w") : chip("Planned", "p")]), { tools: `<small class="mute">${Settings.get().tnaWorkdays !== false ? `Working days · ${Cal.offDays().map(d => WEEKDAYS[d]).join(", ") || "no weekly holiday"} and holidays skipped` : "Calendar days"}</small>`, empty: "Add a delivery date to build the T&A calendar." })
     }${
       CK("8 key files", KEY_FILES.map(([l, refs]) => ({ label: l, note: LABEL[keyS(refs)], s: keyS(refs) })))
-    }</div>${TB("Linked records", ["Type", "Detail", "Date", "Status"], linked, { empty: "No samples, bookings, inspections, shipments or payments yet." })}`;
+    }</div>${breakdownCards(o)}${TB("Linked records", ["Type", "Detail", "Date", "Status"], linked, { empty: "No samples, bookings, inspections, shipments or payments yet." })}`;
   }
 });

@@ -178,6 +178,10 @@ const Logic = {
         const good = m <= 3 ? ["Booked", "Awaiting", "In house", "Approved"].includes(b.status) : b.status === "Approved";
         up(o, 4, m, good ? "ok" : "wt");
       });
+      if (typeof bdTotal === "function" && bdTotal(o.breakdown)) {
+        up(o, 4, 0, bdTotal(o.breakdown) === +o.qty ? "ok" : "wt");
+        if (packPlan(o)) up(o, 8, 0, "wt");
+      }
       const ls = by("lines");
       if (ls.length) { up(o, 6, 0, "ok"); if (ls.some(l => +l.checked > 0)) up(o, 6, 3, "ok"); }
       by("inspections").forEach(i => {
