@@ -6,10 +6,25 @@ const App = {
     Store.load();
     Logic.sync();
     const nav = document.getElementById("nav");
-    Pages.list.filter(p => p.nav !== false).forEach(p => {
-      const a = document.createElement("a");
-      a.href = "#" + p.id; a.textContent = p.title; a.dataset.id = p.id;
-      nav.appendChild(a);
+    /* Sidebar sections, in the order the work happens. Pages not listed here go under "More". */
+    const GROUPS = [
+      ["Overview", ["dashboard", "team"]],
+      ["Buyer and development", ["buyers", "inquiry", "pd", "costing", "sampling"]],
+      ["Order execution", ["orders", "preprod", "production", "quality"]],
+      ["Commercial and shipping", ["shipping", "payments"]],
+      ["Tools", ["ai"]]
+    ];
+    const shown = Pages.list.filter(p => p.nav !== false), used = new Set(GROUPS.flatMap(g => g[1]));
+    const rest = shown.filter(p => !used.has(p.id)).map(p => p.id);
+    [...GROUPS, ...(rest.length ? [["More", rest]] : [])].forEach(([name, ids]) => {
+      const pages = ids.map(id => shown.find(p => p.id === id)).filter(Boolean);
+      if (!pages.length) return;
+      nav.insertAdjacentHTML("beforeend", `<div class="nav-h">${esc(name)}</div>`);
+      pages.forEach(p => {
+        const a = document.createElement("a");
+        a.href = "#" + p.id; a.textContent = p.title; a.dataset.id = p.id;
+        nav.appendChild(a);
+      });
     });
     nav.insertAdjacentHTML("beforeend", `<div class="foot"><button data-act="exportData">Export backup</button><button data-act="importData">Import backup</button><button data-act="resetData">Reset demo data</button><input type="file" id="importFile" data-act="importFile" accept=".json,application/json" hidden></div>`);
     this.wire();

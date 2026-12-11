@@ -138,14 +138,50 @@ Pages.add({
   },
   onNew: () => Crud.create("buyers", { status: "Active", currency: "USD", incoterm: "FOB", contacts: [{}] }),
   render() {
-    const all = Store.all("buyers");
+    const all = Store.all("buyers"), orders = Store.all("orders");
+    const active = all.filter(b => b.status !== "Inactive");
+    const known = new Set(all.map(b => b.name));
+    const linked = orders.filter(o => known.has(o.buyer));
+    const cur = [...new Set(all.map(b => b.currency).filter(Boolean))];
+
     const stf = Pick("bst", [["all", "All statuses"], ["Active", "Active"], ["Inactive", "Inactive"]]);
     const shown = all.filter(b => UI.pick.bst === "all" || (b.status || "Active") === UI.pick.bst);
-    return TB("Buyer directory", ["Buyer", "Country", "Currency", "Contact", "Email / phone", "Department", "Payment", "Incoterm", "Status"],
+    const tools = Pick("buyer", all.map(b => [b.id, b.name]), (active[0] || {}).id);
+    const sel = Store.get("buyers", UI.pick.buyer);
+
+    const prof = sel ? buyerProfile(sel) : [];
+    const profDone = prof.filter(p => p.ok).length;
+    const tech = sel ? (sel.tech || BUYER_TECH.map(() => "no")) : [];
+    const selOrders = sel ? orders.filter(o => o.buyer === sel.name) : [];
+    const selOpen = selOrders.filter(o => !Logic.info(o).closed);
+
+    const directory = TB("Buyer directory", ["Buyer", "Country", "Currency", "Contact", "Email / phone", "Department", "Payment", "Incoterm", "Status"],
       shown.map(b => { const cs = bContacts(b), m = cs[0] || {}; return { cells: [{ html: `<span class="bn">${buyerLogo(b)}${esc(b.name)}</span>` }, b.country, b.currency,
         { html: cs.length ? `${esc(m.name)}${m.role ? ", " + esc(m.role) : ""}${cs.length > 1 ? ` <span class="chip c-p" title="${esc(cs.slice(1).map(c => c.name).join(", "))}">+${cs.length - 1} more</span>` : ""}<span hidden>${esc(cs.slice(1).map(c => c.name + " " + (c.role || "")).join(" "))}</span>` : "–" },
         m.email || m.phone || "–", bDepts(b).join(", ") || "–", b.payment, b.incoterm, st(b.status || "Active")], act: { act: "buyerView", id: b.id } }; }),
       { tools: `<small class="mute">Click a buyer to see details</small><input class="pk sr" type="search" data-act="bsearch" data-k="dir" placeholder="Search buyer, country, contact…" value="${esc(UI.sq.dir || "")}" aria-label="Search buyers">${stf}`, empty: "No buyers match. Click Add new buyer to register one." });
+
+    const profile = sel ? Card(`Buyer profile`, `<div class="vh sm">${buyerLogo(sel, "md")}<div><b>${esc(sel.name)}</b><small class="mute blk">${esc(sel.country || "")} · ${esc(sel.status || "Active")}</small></div></div><div class="res bp"><span>Country</span><b>${esc(sel.country || "–")}</b><span>Currency</span><b>${esc(sel.currency || "–")}</b><span>Payment terms</span><b>${esc(sel.payment || "–")}</b><span>Incoterms</span><b>${esc(sel.incoterm || "–")}</b><span>Departments</span><b>${esc(bDepts(sel).join(", ") || "–")}</b><span>Merchandiser in charge</span><b>${esc(Team.name(sel.merch) || "–")}</b><span>Portal</span><b>${esc(sel.portal || "–")}</b><span>Holidays</span><b>${esc(sel.calendar || "–")}</b><span>Orders</span><b>${selOrders.length} (${selOpen.length} open) · ${num(sum(selOrders, o => o.qty))} pcs · ${money(sum(selOrders, o => o.qty * o.price))}</b></div>`
+      + `<h3 class="sub3">Contact persons <span class="chip c-p">${bContacts(sel).length}</span></h3>`
+      + bContactsHtml(sel)
+      + `<h3 class="sub3">Profile checklist <span class="chip c-${profDone === prof.length ? "ok" : "w"}">${profDone}/${prof.length}</span></h3>`
+      + CK("", prof.map(p => ({ label: p.label, note: p.ok ? "Done" : "Missing", s: p.ok ? "ok" : "no", act: { act: "buyerEdit", id: sel.id } })), { bare: true })
+      + (sel.manual ? `<p class="note"><b>Buyer manual:</b> ${esc(sel.manual)}</p>` : "")
+      + `<div class="card-foot"><button class="btn sm" data-act="buyerEdit" data-id="${esc(sel.id)}">Edit buyer</button><button class="btn sm g" data-act="newOrderFor" data-b="${esc(sel.name)}">New order for ${esc(sel.name)}</button></div>`, tools)
+      : CK("Buyer profile", [], { empty: "No buyers yet. Click Add new buyer to register one." });
+
+    return KP([
+      ["Total buyers", all.length, "Registered buyer accounts"],
+      ["Active buyers", active.length, `${all.length - active.length} inactive`, active.length ? "ok" : "wn"],
+      ["Currencies used", cur.length, cur.join(" / ") || "None yet"],
+      ["Linked orders", linked.length, `POs across ${new Set(linked.map(o => o.buyer)).size} buyers`]
+    ]) + directory
+      + `<div class="g2">${profile}${sel ? `<div class="stack">${
+        CK(`Technical requirements, ${sel.name}`, BUYER_TECH.map((l, j) => ({ label: l, note: LABEL[tech[j] || "no"], s: tech[j] || "no", act: { act: "btech", id: sel.id, i: j } })),
+          { foot: `<p class="mute note">Click an item to change it: missing → in progress → done → not needed.</p>` })
+      }${
+        Card("Buyer-specific procedures", `<div class="fl">${[["Sample, inspection and packing", sel.procedures], ["Portal access", sel.portalAccess], ["Compliance notes", sel.manual]].map(([t, v]) => `<div class="f"><i class="${v ? "ok" : "no"}">${v ? "✓" : "–"}</i><b>${esc(t)}<small class="blk">${esc(v || "Not recorded yet")}</small></b></div>`).join("")}</div>`)
+      }</div>` : ""}</div>`;
   }
 });
 Actions.newOrderFor = el => Crud.create("orders", { buyer: el.dataset.b });
